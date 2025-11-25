@@ -15,273 +15,108 @@ You’ll use it to easily install Git, Python, Docker, etc.
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-**Verify Homebrew:**
+# Fast API Calculator — JWT Login Example
 
-```bash
-brew --version
-```
+This repository is a small FastAPI application demonstrating:
 
-If you see a version number, you're good to go.
+- JWT-based authentication (register & login)
+- A simple calculator API (addition, subtraction, multiplication, division)
+- Front-end templates for register/login/dashboard (Jinja2)
+- Playwright E2E tests for UI flows
+- CI pipeline that runs tests and builds/pushes a Docker image
 
----
+It's intended as an educational example for building a full-stack feature with authentication, tests, and CI/CD.
 
-# 🧩 2. Install and Configure Git
+## Features
 
-## Install Git
+- Register and login endpoints (`/auth/register`, `/auth/login`) that return JSON responses including JWT tokens.
+- Protected calculation endpoints (`/calculations`) that require a Bearer token.
+- Templates at `/register` and `/login` that use client-side validation and store tokens in `localStorage`.
+- Playwright-based E2E tests under `tests/e2e/` that exercise the registration and login flows.
 
-- **MacOS (using Homebrew)**
+## Quickstart (local development)
 
-```bash
-brew install git
-```
+Prerequisites:
 
-- **Windows**
+- Python 3.10+
+- Docker & Docker Compose (for local Postgres)
+- Node/Playwright is not required globally because Playwright is installed in the Python environment via `playwright` package
 
-Download and install [Git for Windows](https://git-scm.com/download/win).  
-Accept the default options during installation.
-
-**Verify Git:**
-
-```bash
-git --version
-```
-
----
-
-## Configure Git Globals
-
-Set your name and email so Git tracks your commits properly:
-
-```bash
-git config --global user.name "Your Name"
-git config --global user.email "your_email@example.com"
-```
-
-Confirm the settings:
-
-```bash
-git config --list
-```
-
----
-
-## Generate SSH Keys and Connect to GitHub
-
-> Only do this once per machine.
-
-1. Generate a new SSH key:
-
-```bash
-ssh-keygen -t ed25519 -C "your_email@example.com"
-```
-
-(Press Enter at all prompts.)
-
-2. Start the SSH agent:
-
-```bash
-eval "$(ssh-agent -s)"
-```
-
-3. Add the SSH private key to the agent:
-
-```bash
-ssh-add ~/.ssh/id_ed25519
-```
-
-4. Copy your SSH public key:
-
-- **Mac/Linux:**
-
-```bash
-cat ~/.ssh/id_ed25519.pub | pbcopy
-```
-
-- **Windows (Git Bash):**
-
-```bash
-cat ~/.ssh/id_ed25519.pub | clip
-```
-
-5. Add the key to your GitHub account:
-   - Go to [GitHub SSH Settings](https://github.com/settings/keys)
-   - Click **New SSH Key**, paste the key, save.
-
-6. Test the connection:
-
-```bash
-ssh -T git@github.com
-```
-
-You should see a success message.
-
----
-
-# 🧩 3. Clone the Repository
-
-Now you can safely clone the course project:
-
-```bash
-git clone <repository-url>
-cd <repository-directory>
-```
-
----
-
-# 🛠️ 4. Install Python 3.10+
-
-## Install Python
-
-- **MacOS (Homebrew)**
-
-```bash
-brew install python
-```
-
-- **Windows**
-
-Download and install [Python for Windows](https://www.python.org/downloads/).  
-✅ Make sure you **check the box** `Add Python to PATH` during setup.
-
-**Verify Python:**
-
-```bash
-python3 --version
-```
-or
-```bash
-python --version
-```
-
----
-
-## Create and Activate a Virtual Environment
-
-(Optional but recommended)
-
-```bash
-python3 -m venv venv
-source venv/bin/activate   # Mac/Linux
-venv\Scripts\activate.bat  # Windows
-```
-
-### Install Required Packages
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-# 🐳 5. (Optional) Docker Setup
-
-> Skip if Docker isn't used in this module.
-
-## Install Docker
-
-- [Install Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/)
-- [Install Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/)
-
-## Build Docker Image
-
-```bash
-docker build -t <image-name> .
-```
-
-## Run Docker Container
-
-```bash
-docker run -it --rm <image-name>
-```
-
----
-
-# 🚀 6. Running the Project
-
-- **Without Docker**:
-
-```bash
-python main.py
-```
-
-(or update this if the main script is different.)
-
-- **With Docker**:
-
-```bash
-docker run -it --rm <image-name>
-```
-
----
-
-# 🧪 Running Tests (Unit, Integration, E2E with Playwright)
-
-This project includes unit, integration, and Playwright-based end-to-end (E2E) tests. The CI workflow will start a Postgres service, install dependencies (including Playwright), run the tests, and push the Docker image if all checks pass.
-
-To run tests locally:
+Steps to run locally:
 
 1. Create and activate a virtual environment:
 
 ```bash
-python -m venv venv
-source venv/bin/activate  # Mac/Linux
+python -m venv .venv
+source .venv/bin/activate
 ```
 
-2. Install Python dependencies:
+2. Install dependencies and Playwright browsers:
 
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
-```
-
-3. Install Playwright browsers (required for E2E tests):
-
-```bash
 python -m playwright install --with-deps
 ```
 
-4. Start any required services (Postgres). You can use Docker Compose included in the repo:
+3. Set required environment variables (example):
+
+```bash
+export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/fastapi_db
+export JWT_SECRET_KEY="your-32+char-access-secret"
+export JWT_REFRESH_SECRET_KEY="your-32+char-refresh-secret"
+export ACCESS_TOKEN_EXPIRE_MINUTES=30
+export REFRESH_TOKEN_EXPIRE_DAYS=7
+export BCRYPT_ROUNDS=12
+```
+
+4. Start a Postgres database (recommended via docker-compose):
 
 ```bash
 docker-compose up -d db
-# Wait for Postgres to be healthy (or use pg_isready)
+# Wait until Postgres is healthy
 ```
 
-5. Run tests (examples):
+5. Initialize the database and start the app:
 
 ```bash
-# Unit tests
-pytest tests/unit/ -q
-
-# Integration tests
-pytest tests/integration/ -q
-
-# E2E tests (Playwright)
-pytest tests/e2e/ -q
+python -m app.database_init
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Note: If tests fail locally due to missing fixtures or services, make sure the `DATABASE_URL` env var points to a running Postgres instance and that you installed all dependencies above.
+Open http://127.0.0.1:8000 in your browser and visit `/register` and `/login`.
 
+## Run E2E tests locally (helper)
 
-# 📝 7. Submission Instructions
-
-After finishing your work:
+I've added a helper script to mirror the CI flow. From the repo root:
 
 ```bash
-git add .
-git commit -m "Complete Module X"
-git push origin main
+chmod +x dev/run_e2e.sh
+./dev/run_e2e.sh   # brings up DB, installs deps, starts server, runs e2e tests
 ```
 
-Then submit the GitHub repository link as instructed.
+Use `./dev/run_e2e.sh --no-build` to skip `docker-compose up -d` (if DB already running).
 
----
+## Tests
 
-# 🔥 Useful Commands Cheat Sheet
+- Unit tests: `pytest tests/unit/`
+- Integration tests: `pytest tests/integration/`
+- E2E tests (Playwright): `pytest tests/e2e/` or use the helper script above
 
-| Action                         | Command                                          |
-| ------------------------------- | ------------------------------------------------ |
-| Install Homebrew (Mac)          | `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"` |
+CI (GitHub Actions) installs Playwright browsers and runs the full test suite, then builds and pushes a Docker image when tests and security scans pass.
+
+## Important Endpoints
+
+- `GET /` — Home page (template)
+- `GET /register` — Registration page (template)
+- `POST /auth/register` — Register a user (JSON)
+- `GET /login` — Login page (template)
+- `POST /auth/login` — Login and receive access/refresh tokens (JSON)
+- `GET /dashboard` — Dashboard page (template — protected client-side)
+- `POST /calculations` — Create a calculation (protected; Bearer token required)
+
+## Environment variables
+
 | Install Git                     | `brew install git` or Git for Windows installer |
 | Configure Git Global Username  | `git config --global user.name "Your Name"`      |
 | Configure Git Global Email     | `git config --global user.email "you@example.com"` |
@@ -290,6 +125,35 @@ Then submit the GitHub repository link as instructed.
 | Activate Virtual Environment   | `source venv/bin/activate` / `venv\Scripts\activate.bat` |
 | Install Python Packages        | `pip install -r requirements.txt`               |
 | Build Docker Image              | `docker build -t <image-name> .`                |
+
+## Docker
+
+The project includes a `Dockerfile` and `docker-compose.yml` for local development. The container runs `uvicorn` and exposes port 8000.
+
+Build locally:
+
+```bash
+docker build -t fastapi-calculator .
+docker run -e DATABASE_URL="$DATABASE_URL" -p 8000:8000 fastapi-calculator
+```
+
+## CI/CD
+
+- GitHub Actions workflow (`workflows/test.yml`) runs tests against a Postgres service, installs Playwright browsers, and runs unit/integration/e2e tests.
+- If tests and security scans pass, the workflow builds and pushes a Docker image to Docker Hub (configured via repository secrets).
+
+## Contributing
+
+If you want to contribute, fork the repo, create a feature branch, add tests where appropriate, and open a pull request.
+
+## License
+
+This project is distributed under the terms of the included `LICENSE` file.
+
+---
+
+If you'd like more detail in any section (API examples, Postman collection, or GitHub Actions artifacts for Playwright traces), tell me which and I'll add it.
+
 | Run Docker Container            | `docker run -it --rm <image-name>`               |
 | Push Code to GitHub             | `git add . && git commit -m "message" && git push` |
 
